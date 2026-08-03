@@ -1,4 +1,10 @@
 # Byte-compiled / optimized / DLL files
+assets/*
+onnx/*
+*.csv
+*.json
+.DS_Store
+
 __pycache__/
 *.py[cod]
 *$py.class
