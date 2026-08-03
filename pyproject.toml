@@ -1,0 +1,40 @@
+[project]
+name = "xfeat-lightglue-onnx"
+version = "0.1.0"
+description = "XFeat + LightGlue, with ONNX export/inference support"
+readme = "README.md"
+requires-python = ">=3.8"
+dependencies = [
+    "torch>=1.10",
+    "numpy",
+    "opencv-contrib-python-headless==4.10.0.84",
+    "poselib",
+    "kornia==0.7.2",
+    "tqdm",
+    "gdown",
+]
+
+[project.optional-dependencies]
+# export.py / onnx_runner.py / utils/utils.py
+onnx = [
+    "onnx",
+    "onnxsim",
+    "onnxruntime",
+    "thop",
+    "pillow",
+    "matplotlib",
+]
+# modules/training, modules/dataset, modules/eval
+training = [
+    "torchvision",
+    "h5py",
+    "pandas",
+]
+
+# third_party/ALIKE (git submodule, see .gitmodules) is imported via a
+# sys.path append in third_party/alike_wrapper.py, not installed as a
+# package - init it with `git submodule update --init` and follow its own
+# install instructions instead of adding it here.
+
+[tool.uv]
+package = false
