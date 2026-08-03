@@ -132,7 +132,13 @@ class XFeatModel(nn.Module):
         Unfolds tensor in 2D with desired ws (window size) and concat the channels
         """
         B, C, H, W = x.shape
-        # The current ONNX export does not support dynamic shape unfold
+        # The current ONNX export does not support dynamic shape unfold, so
+        # reproduce it with reshape/permute/flatten instead: splitting a
+        # reshape on a non-overlapping window (step == size) is equivalent to
+        # unfold, and the crop + permute + flatten below reconstructs the
+        # same channel-merge order (c*ws**2 + wsh*ws + wsw) as the unfold
+        # path's reshape+permute below - keep them numerically equivalent if
+        # either branch changes.
         if torch.onnx.is_in_onnx_export():
             x = x[..., : x.shape[2] // ws * ws, : x.shape[3] // ws * ws]
             B, C, H, W = x.shape

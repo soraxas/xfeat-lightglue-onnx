@@ -1,5 +1,11 @@
 ## Inference
 
+### Setup
+
+```bash
+uv sync --extra onnx   # export.py / onnx_runner.py / utils/utils.py
+```
+
 ### Feature Extraction
 
 | Model       | Input Size | CPU_1 (ms) | CPU_2 (ms) | GPU (ms) |

@@ -122,6 +122,11 @@ def export_onnx(
         #     output_matching_path = os.path.join(os.path.dirname(output_path), "matching.onnx")
         #     xfeat.forward = xfeat.match_onnx
 
+        # Exporting LighterGlue directly rather than tracing through
+        # XFeat.match_lighterglue(): that wrapper takes plain dicts and
+        # does per-call bookkeeping (keypoint normalization, image_size
+        # handling) that isn't meaningful as a traced ONNX graph. The
+        # exported graph only needs the tensor-in/tensor-out matching core.
         matcher = LighterGlue(n_layers=ligherglue_n_layers).eval()
         output_path = os.path.join(
             output_folder, f"lighterglue_L{ligherglue_n_layers}.onnx"

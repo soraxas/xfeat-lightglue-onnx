@@ -192,6 +192,10 @@ class Matcher(OrtRun):
         return data
 
     def postprocess(self, data):
+        # The exported LighterGlue graph has no threshold filtering baked in
+        # (see modules/lightglue.py's filter_matches) - it always returns
+        # every mutual match so the ONNX output shape stays static. This is
+        # where that filtering actually happens, on the raw model output.
         matches, scores = data
         matches = matches[scores > self.threshold]
         scores = scores[scores > self.threshold]

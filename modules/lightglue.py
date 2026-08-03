@@ -201,33 +201,14 @@ class MatchAssignment(nn.Module):
         return torch.sigmoid(self.matchability(desc)).squeeze(-1)
 
 
-# def filter_matches(scores: torch.Tensor, th: float):
-#     """obtain matches from a log assignment matrix [BxMxN]"""
-#     max0 = torch.topk(scores, k=1, dim=2, sorted=False)  # scores.max(2)
-#     max1 = torch.topk(scores, k=1, dim=1, sorted=False)  # scores.max(1)
-#     m0, m1 = max0.indices[:, :, 0], max1.indices[:, 0, :]
-#     indices0 = torch.arange(m0.shape[1], device=m0.device)[None]
-#     # indices1 = torch.arange(m1.shape[1], device=m1.device)[None]
-#     mutual0 = indices0 == m1.gather(1, m0)
-#     # mutual1 = indices1 == m0.gather(1, m1)
-#     max0_exp = max0.values[:, :, 0].exp()
-#     zero = max0_exp.new_tensor(0)
-#     mscores0 = torch.where(mutual0, max0_exp, zero)
-#     # mscores1 = torch.where(mutual1, mscores0.gather(1, m1), zero)
-#     valid0 = mscores0 > th
-#     # valid1 = mutual1 & valid0.gather(1, m1)
-#     # m0 = torch.where(valid0, m0, -1)
-#     # m1 = torch.where(valid1, m1, -1)
-#     # return m0, m1, mscores0, mscores1
-
-#     m_indices_0 = indices0[valid0]
-#     m_indices_1 = m0[0][m_indices_0]
-
-#     matches = torch.stack([m_indices_0, m_indices_1], -1)
-#     mscores = mscores0[0][m_indices_0]
-#     return matches, mscores
-
-
+# The mutual-NN mask below already makes `matches`/`scores` a variable-length
+# output, which export.py declares as a dynamic `num_matches` axis - that
+# part is fine to export. This deliberately has no confidence threshold
+# param (unlike upstream LightGlue's filter_matches): a plain Python float
+# argument would get traced into the exported graph as a fixed constant, so
+# leaving it out keeps the confidence threshold a runtime-tunable value
+# instead of an export-time one - callers filter by score themselves
+# afterward (see onnx_runner.py's `scores > threshold` masking).
 def filter_matches(scores: torch.Tensor):
     """obtain matches from a log assignment matrix [BxMxN]"""
     max0 = torch.topk(scores, k=1, dim=2, sorted=False)  # scores.max(2)

@@ -168,35 +168,31 @@ class XFeat(nn.Module):
 
             self.lighterglue = LighterGlue()
 
-        d0["keypoints"][None, ...]
-        d1["keypoints"][None, ...]
-        d0["descriptors"][None, ...]
-        d1["descriptors"][None, ...]
-
         def normalize_kpts(kpts, im_height, im_width):
+            kpts = kpts.clone()
             kpts[:, 0] = kpts[:, 0] / im_width
             kpts[:, 1] = kpts[:, 1] / im_height
             return kpts
 
-        d0["keypoints"] = normalize_kpts(
+        # LighterGlue.forward expects a leading batch dim; d0/d1 hold
+        # unbatched (N, 2) / (N, D) tensors.
+        kpts0 = normalize_kpts(
             d0["keypoints"], d0["image_size"][1], d0["image_size"][0]
-        )
-
-        d1["keypoints"] = normalize_kpts(
+        )[None]
+        kpts1 = normalize_kpts(
             d1["keypoints"], d1["image_size"][1], d1["image_size"][0]
-        )
+        )[None]
 
-        # Dict -> log_assignment: [B x M+1 x N+1] matches0: [B x M] matching_scores0: [B x M] matches1: [B x N] matching_scores1: [B x N] matches: List[[Si x 2]], scores: List[[Si]]
-        out = self.lighterglue(
-            d0["keypoints"], d1["keypoints"], d0["descriptors"], d1["descriptors"]
+        # LighterGlue.forward returns (matches, scores), not a dict.
+        matches, scores = self.lighterglue(
+            kpts0, kpts1, d0["descriptors"][None], d1["descriptors"][None]
         )
-
-        idxs = out["matches"][0]
+        idxs = matches[scores > min_conf]
 
         return (
             d0["keypoints"][idxs[:, 0]].cpu().numpy(),
             d1["keypoints"][idxs[:, 1]].cpu().numpy(),
-            out["matches"][0].cpu().numpy(),
+            idxs.cpu().numpy(),
         )
 
     @torch.inference_mode()
