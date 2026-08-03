@@ -27,7 +27,7 @@ class XFeat(nn.Module):
         detection_threshold=0.05,
     ):
         super().__init__()
-        self.dev = torch.device("cpu")
+        self.dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.net = XFeatModel().to(self.dev).eval()
         self.top_k = top_k
         self.detection_threshold = detection_threshold
@@ -77,7 +77,7 @@ class XFeat(nn.Module):
 
         # Convert logits to heatmap and extract kpts
         K1h = self.get_kpts_heatmap(K1)
-        mkpts = self.NMS(K1h)
+        mkpts, valid_kpts = self.NMS(K1h)
 
         # Compute reliability scores
         _nearest = InterpolateSparse2d("nearest")
@@ -85,7 +85,7 @@ class XFeat(nn.Module):
         scores = (
             _nearest(K1h, mkpts, _H1, _W1) * _bilinear(H1, mkpts, _H1, _W1)
         ).squeeze(-1)
-        scores[torch.all(mkpts == 0, dim=-1)] = -1
+        scores[~valid_kpts] = -1
 
         # Select top-k features
         if self.top_k is not None:
@@ -212,8 +212,13 @@ class XFeat(nn.Module):
         img1 = self.parse_input(img1)
         img2 = self.parse_input(img2)
 
-        out1 = self.detectAndCompute(img1, top_k=top_k)[0]
-        out2 = self.detectAndCompute(img2, top_k=top_k)[0]
+        previous_top_k = self.top_k
+        self.top_k = top_k
+        try:
+            out1 = self.detectAndCompute(img1)
+            out2 = self.detectAndCompute(img2)
+        finally:
+            self.top_k = previous_top_k
 
         idxs0, idxs1 = self.match(
             out1["descriptors"], out2["descriptors"], min_cossim=min_cossim
@@ -308,14 +313,29 @@ class XFeat(nn.Module):
 
     #     return pos
 
-    def NMS(self, x):
-        local_max = nn.MaxPool2d(
-            kernel_size=5,
-            stride=1,
-            padding=5 // 2,
-        )(x)
-        pos = x == local_max
-        return pos.squeeze().nonzero().flip(-1).reshape(1, -1, 2)
+    def NMS(self, x, threshold=None, kernel_size=5):
+        if threshold is None:
+            threshold = self.detection_threshold
+
+        B, _, _, _ = x.shape
+        pad = kernel_size // 2
+        local_max = nn.MaxPool2d(kernel_size=kernel_size, stride=1, padding=pad)(x)
+        pos = (x == local_max) & (x > threshold)
+        pos_batched = [k.nonzero()[..., 1:].flip(-1) for k in pos]
+
+        pad_val = max([len(k) for k in pos_batched]) if pos_batched else 0
+        pad_val = max(pad_val, 1)
+        keypoints = torch.zeros((B, pad_val, 2), dtype=torch.long, device=x.device)
+        valid = torch.zeros((B, pad_val), dtype=torch.bool, device=x.device)
+
+        # Pad keypoints and build (B, N, 2) tensor
+        for b, k in enumerate(pos_batched):
+            n = len(k)
+            if n > 0:
+                keypoints[b, :n, :] = k
+                valid[b, :n] = True
+
+        return keypoints, valid
 
     @torch.inference_mode()
     def batch_match(self, feats1, feats2, min_cossim=-1):

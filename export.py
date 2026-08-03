@@ -17,9 +17,11 @@ ONNX_OPSET_VERSION = 17
 
 
 def sim(model_path):
-    print(f"Simlifying {model_path}")
+    print(f"Simplifying {model_path}")
     onnx_model = onnx.load(model_path)
     model_simp, check = onnxsim.simplify(onnx_model)
+    if not check:
+        raise RuntimeError(f"Simplified ONNX model could not be validated: {model_path}")
     onnx.save(model_simp, model_path)
 
 

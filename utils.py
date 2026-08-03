@@ -1,4 +1,4 @@
-from typing import List, Optional, Union
+from typing import List, Optional, Tuple, Union
 import numpy as np
 import cv2
 import torch
@@ -31,7 +31,7 @@ def resize_image(
     size: Union[List[int], int],
     fn: str,
     interp: Optional[str] = "area",
-) -> np.ndarray:
+) -> Tuple[np.ndarray, Tuple[float, float]]:
     """Resize an image to a fixed size, or according to max or min edge."""
     h, w = image.shape[:2]
 
@@ -60,7 +60,7 @@ def load_image(
     resize: int = None,
     fn: str = "max",
     interp: str = "area",
-) -> torch.Tensor:
+) -> Tuple[torch.Tensor, torch.Tensor]:
     img = read_image(path, grayscale=grayscale)
     scales = [1, 1]
     if resize is not None:

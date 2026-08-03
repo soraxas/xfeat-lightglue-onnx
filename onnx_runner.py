@@ -95,11 +95,12 @@ def draw_matches(
 
 
 def warp_image(img, kpts0, kpts1):
+    H = None
     try:
         # Find homography
         H, _ = cv2.findHomography(kpts0, kpts1, cv2.RANSAC, 5.0)
         if H is None:
-            return img
+            return img, None
         # Warp image
         img_warped = cv2.warpPerspective(img, H, (img.shape[1], img.shape[0]))
         return img_warped, H

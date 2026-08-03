@@ -45,7 +45,6 @@ def test_onnx_model_speed(model_path, inputs, warm_up=20, test=200, force_cpu=Tr
 
     # run one inference to get the output shape
     session.run(None, inputs)
-    quit()
 
     # # Pre-allocate input data array
     # input_name = session.get_inputs()
@@ -92,7 +91,6 @@ if __name__ == "__main__":
     input_shapes = {"kpts0": kpt0, "kpts1": kpt0, "desc0": desc0, "desc1": desc0}
 
     test_onnx_model_speed(model_path, input_shapes)
-    quit()
 
     img_path = random.choice(glob.glob("assets/0*.*g"))
     # resize to 640x360

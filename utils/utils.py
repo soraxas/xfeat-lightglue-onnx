@@ -57,10 +57,3 @@ def simplify_onnx(original_model, simplified_model):
     model_simp, check = simplify(model)
     assert check, "Simplified ONNX model could not be validated"
     onnx.save(model_simp, simplified_model)
-
-
-if __name__ == "__main__":
-    json2csv(
-        "/Users/haoyu/Documents/Projects/xfeat_lightglue_onnx/onnxruntime_profile__2025-03-11_16-03-51.json",
-        "data.csv",
-    )
